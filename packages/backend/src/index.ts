@@ -1,4 +1,30 @@
-// @uss/backend entrypoint. The Koa application, middleware stack, controller/service/dao
-// wiring, and DB/storage singletons are added in Phase 2 (DB) and Phase 3 (backend skeleton).
+import Koa from "koa";
+import cors from "@koa/cors";
+import koaBody from "koa-body";
+import { serverConfig } from "./config.js";
+import { errorHandler } from "./middleware/error.js";
+import { requestLogger } from "./middleware/requestLogger.js";
+import { router } from "./controllers/index.js";
+import { logger } from "./logger.js";
 
-console.log(`[@uss/backend] skeleton ready — see packages/backend/src (Phases 2-3).`);
+export const app = new Koa();
+
+// Middleware order: error envelope -> log -> CORS -> body parse -> routes.
+app.use(errorHandler);
+app.use(requestLogger);
+app.use(cors({ origin: serverConfig.corsOrigin }));
+app.use(
+  koaBody({
+    multipart: true,
+    json: true,
+    formidable: { maxFileSize: 100 * 1024 * 1024 },
+  }),
+);
+app.use(router.routes());
+app.use(router.allowedMethods());
+
+app.listen(serverConfig.port, serverConfig.host, () => {
+  logger.info(`[@uss/backend] listening on http://${serverConfig.host}:${serverConfig.port}`);
+});
+
+export { serverConfig };

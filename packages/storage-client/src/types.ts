@@ -1,0 +1,55 @@
+/** Configuration for creating a StorageClient (S3/MinIO-compatible). */
+export interface StorageConfig {
+  endPoint: string;
+  port: number;
+  useSSL: boolean;
+  accessKey: string;
+  secretKey: string;
+  region?: string;
+  pathStyle?: boolean;
+  /** Optional CDN/public base; when set, public URLs are served from here. */
+  cdnBaseUrl?: string;
+}
+
+export interface PutObjectParams {
+  bucket: string;
+  key: string;
+  body: Buffer;
+  contentType?: string;
+  metadata?: Record<string, string>;
+}
+
+export interface ObjectStat {
+  bucket: string;
+  key: string;
+  size: number;
+  contentType?: string;
+  etag?: string;
+  lastModified?: Date;
+  metadata?: Record<string, string>;
+}
+
+export interface ListedObject {
+  key: string;
+  size: number;
+  etag?: string;
+  lastModified?: Date;
+}
+
+/**
+ * Backend-agnostic object-storage contract (a minio-aligned subset, ported from
+ * @dfp/storage). Implemented by MinioStorageClient; could be backed by any S3 SDK.
+ */
+export interface StorageClient {
+  bucketExists(bucket: string): Promise<boolean>;
+  makeBucket(bucket: string): Promise<void>;
+  putObject(params: PutObjectParams): Promise<ObjectStat>;
+  getObject(bucket: string, key: string): Promise<Buffer>;
+  statObject(bucket: string, key: string): Promise<ObjectStat>;
+  listObjects(bucket: string, prefix?: string, recursive?: boolean): Promise<ListedObject[]>;
+  removeObject(bucket: string, key: string): Promise<void>;
+  /** Short-lived signed GET URL for private objects. */
+  presignedGetObject(bucket: string, key: string, expiresInSeconds?: number): Promise<string>;
+  /** Direct (unsigned) URL for public objects (CDN base or MinIO endpoint). */
+  publicUrl(bucket: string, key: string): string;
+}
