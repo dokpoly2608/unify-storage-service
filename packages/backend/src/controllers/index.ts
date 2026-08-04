@@ -3,6 +3,8 @@ import { healthController } from "./health.controller.js";
 import { authController } from "./auth.controller.js";
 import { projectsController } from "./projects.controller.js";
 import { apiKeysController } from "./api-keys.controller.js";
+import { bucketsController } from "./buckets.controller.js";
+import { objectsController } from "./objects.controller.js";
 import { adminAuth } from "../middleware/admin-auth.js";
 import { apiKeyAuth } from "../middleware/api-key-auth.js";
 import { ok } from "../http/respond.js";
@@ -14,8 +16,8 @@ router.use("/api/health", healthController.routes(), healthController.allowedMet
 router.use("/api/auth", authController.routes(), authController.allowedMethods());
 
 // --- consumer (programmatic API key) ---
-// Lets a client confirm its key + resolved project.
 router.get("/api/whoami", apiKeyAuth, (ctx) => ok(ctx, ctx.state.apiKey));
+router.use("/api/objects", objectsController.routes(), objectsController.allowedMethods());
 
 // --- admin-only (JWT) ---
 const admin = new Router();
@@ -25,5 +27,10 @@ admin.use(
   "/projects/:projectId/api-keys",
   apiKeysController.routes(),
   apiKeysController.allowedMethods(),
+);
+admin.use(
+  "/projects/:projectId/buckets",
+  bucketsController.routes(),
+  bucketsController.allowedMethods(),
 );
 router.use("/api/admin", admin.routes(), admin.allowedMethods());

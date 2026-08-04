@@ -1,4 +1,4 @@
-import Minio, { type Client as MinioClient } from "minio";
+import { Client as MinioClient } from "minio";
 import type {
   ListedObject,
   ObjectStat,
@@ -16,7 +16,7 @@ export class MinioStorageClient implements StorageClient {
   private readonly useSSL: boolean;
 
   constructor(config: StorageConfig) {
-    this.client = new Minio.Client({
+    this.client = new MinioClient({
       endPoint: config.endPoint,
       port: config.port,
       useSSL: config.useSSL,
@@ -37,6 +37,10 @@ export class MinioStorageClient implements StorageClient {
 
   async makeBucket(bucket: string): Promise<void> {
     await this.client.makeBucket(bucket);
+  }
+
+  async setBucketPolicy(bucket: string, policyJson: string): Promise<void> {
+    await this.client.setBucketPolicy(bucket, policyJson);
   }
 
   async putObject(params: PutObjectParams): Promise<ObjectStat> {

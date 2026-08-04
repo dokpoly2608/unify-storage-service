@@ -43,6 +43,8 @@ export interface ListedObject {
 export interface StorageClient {
   bucketExists(bucket: string): Promise<boolean>;
   makeBucket(bucket: string): Promise<void>;
+  /** Set the bucket policy JSON (e.g. anonymous GetObject for a public bucket). */
+  setBucketPolicy(bucket: string, policyJson: string): Promise<void>;
   putObject(params: PutObjectParams): Promise<ObjectStat>;
   getObject(bucket: string, key: string): Promise<Buffer>;
   statObject(bucket: string, key: string): Promise<ObjectStat>;

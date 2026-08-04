@@ -21,3 +21,22 @@ export const createApiKeySchema = z.object({
   name: z.string().min(1).max(128),
   scopes: z.any().optional(),
 });
+
+export const createBucketSchema = z.object({
+  name: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, "invalid bucket name (lowercase, 3-63 chars)"),
+  visibility: z.enum(["public", "private"]),
+  description: z.string().max(255).optional(),
+});
+
+export const updateBucketSchema = z.object({
+  visibility: z.enum(["public", "private"]),
+});
+
+export const listObjectsQuerySchema = z.object({
+  bucketId: z.coerce.number().int().positive().optional(),
+  prefix: z.string().optional(),
+  limit: z.coerce.number().int().positive().max(200).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+});
