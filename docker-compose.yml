@@ -1,0 +1,26 @@
+# MinIO (self-hosted S3-compatible object storage) for the Unify Storage Service.
+# All config is interpolated from .env (gitignored). On a fresh host, provide the
+# same env via `set -a; source .env; set +a`, inline KEY=VAL, or `docker compose --env-file`.
+name: uss
+
+services:
+  minio:
+    image: quay.io/minio/minio:latest
+    command: server /data --console-address ":9001"
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - ./data/minio:/data
+    restart: unless-stopped
+
+  # MinIO client — used for one-off admin commands. Not started by `up`.
+  # Usage: ./scripts/mc.sh <mc args>   (e.g. ./scripts/mc.sh admin info)
+  mc:
+    image: quay.io/minio/mc:latest
+    profiles: ["cli"]
+    entrypoint: ["mc"]
+    depends_on: [minio]

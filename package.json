@@ -12,7 +12,12 @@
     "dev:backend": "pnpm --filter @uss/backend dev",
     "dev:web": "pnpm --filter @uss/web dev",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "start": "bash scripts/start.sh",
+    "stop": "bash scripts/stop.sh",
+    "status": "bash scripts/status.sh",
+    "log": "bash scripts/log.sh",
+    "mc": "bash scripts/mc.sh"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",
