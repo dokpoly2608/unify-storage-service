@@ -5,6 +5,7 @@ import { serverConfig } from "./config.js";
 import { errorHandler } from "./middleware/error.js";
 import { requestLogger } from "./middleware/requestLogger.js";
 import { router } from "./controllers/index.js";
+import { ensureAdminUser } from "./auth/ensure-admin.js";
 import { logger } from "./logger.js";
 
 export const app = new Koa();
@@ -22,6 +23,9 @@ app.use(
 );
 app.use(router.routes());
 app.use(router.allowedMethods());
+
+// Ensure the bootstrap admin user exists before serving (idempotent).
+await ensureAdminUser();
 
 app.listen(serverConfig.port, serverConfig.host, () => {
   logger.info(`[@uss/backend] listening on http://${serverConfig.host}:${serverConfig.port}`);

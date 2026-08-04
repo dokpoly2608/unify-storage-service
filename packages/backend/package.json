@@ -20,6 +20,8 @@
     "@prisma/client": "^7.9.1",
     "@uss/shared": "workspace:*",
     "@uss/storage-client": "workspace:*",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
     "koa": "^3.2.1",
     "koa-body": "^8.0.0",
     "kysely": "^0.29.4",
@@ -29,9 +31,11 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/koa": "^2.15.0",
     "@types/koa__cors": "^5.0.0",
     "@types/koa__router": "^12.0.4",
+    "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^20.11.0",
     "prisma": "^7.9.1",
     "prisma-kysely": "^3.1.1",

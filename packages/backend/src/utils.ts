@@ -8,3 +8,8 @@ export function slugify(input: string): string {
     .slice(0, 64);
   return slug || "project";
 }
+
+/** Current UTC time as "YYYY-MM-DD HH:MM:SS" (matches the mysql2 dateStrings format). */
+export function nowMysql(): string {
+  return new Date().toISOString().slice(0, 19).replace("T", " ");
+}

@@ -11,3 +11,13 @@ export const createProjectSchema = z.object({
 });
 
 export const updateProjectSchema = createProjectSchema.partial();
+
+export const loginSchema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
+});
+
+export const createApiKeySchema = z.object({
+  name: z.string().min(1).max(128),
+  scopes: z.any().optional(),
+});
