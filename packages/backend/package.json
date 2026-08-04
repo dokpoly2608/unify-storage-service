@@ -7,7 +7,11 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:apply": "tsx scripts/apply-schema.ts",
+    "db:pull": "prisma db pull --config prisma.config.ts --force",
+    "db:generate": "prisma generate --config prisma.config.ts",
+    "db:check": "tsx scripts/db-check.ts"
   },
   "dependencies": {
     "@koa/cors": "^5.0.0",
