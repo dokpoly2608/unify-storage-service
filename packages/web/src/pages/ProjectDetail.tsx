@@ -1,0 +1,353 @@
+import { useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  fetchObjectUrl,
+  useApiKeys,
+  useAudit,
+  useBuckets,
+  useCreateApiKey,
+  useCreateBucket,
+  useDeleteBucket,
+  useDeleteObject,
+  useObjects,
+  useRevokeApiKey,
+  useUpdateBucket,
+  type Bucket,
+} from "../api";
+import { Badge, Button, Card, Empty, Field, Input, Select, Spinner } from "../components/ui";
+import { fmt } from "./Projects";
+
+type Tab = "buckets" | "keys" | "objects" | "audit";
+
+export function ProjectDetail() {
+  const { id } = useParams();
+  const pid = Number(id);
+  const [tab, setTab] = useState<Tab>("buckets");
+  if (!Number.isFinite(pid)) return <div className="text-red-600">Invalid project</div>;
+
+  const tabs: { key: Tab; label: string }[] = [
+    { key: "buckets", label: "Buckets" },
+    { key: "keys", label: "API Keys" },
+    { key: "objects", label: "Objects" },
+    { key: "audit", label: "Audit" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-2 text-sm text-neutral-500">
+        <Link to="/" className="hover:underline">Projects</Link>
+        <span>/</span>
+        <span className="text-neutral-900">#{pid}</span>
+      </div>
+      <div className="flex gap-1 border-b border-neutral-200">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
+              tab === t.key
+                ? "border-neutral-900 text-neutral-900"
+                : "border-transparent text-neutral-500 hover:text-neutral-800"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === "buckets" && <BucketsTab pid={pid} />}
+      {tab === "keys" && <KeysTab pid={pid} />}
+      {tab === "objects" && <ObjectsTab pid={pid} />}
+      {tab === "audit" && <AuditTab pid={pid} />}
+    </div>
+  );
+}
+
+function BucketsTab({ pid }: { pid: number }) {
+  const { data, isLoading } = useBuckets(pid);
+  const create = useCreateBucket(pid);
+  const update = useUpdateBucket(pid);
+  const del = useDeleteBucket(pid);
+  const [name, setName] = useState("");
+  const [visibility, setVisibility] = useState<"public" | "private">("private");
+
+  function onCreate(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    create.mutate({ name: name.trim(), visibility }, { onSuccess: () => setName("") });
+  }
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[16rem] flex-1">
+            <Field label="Bucket name (lowercase, 3-63 chars)">
+              <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+          </div>
+          <Field label="Visibility">
+            <Select
+              value={visibility}
+              onChange={(e) => setVisibility(e.target.value as "public" | "private")}
+            >
+              <option value="private">private</option>
+              <option value="public">public</option>
+            </Select>
+          </Field>
+          <Button type="submit" disabled={create.isPending}>Create bucket</Button>
+        </form>
+        {create.isError && (
+          <div className="mt-2 text-sm text-red-600">{(create.error as Error).message}</div>
+        )}
+      </Card>
+
+      <Card>
+        {isLoading ? (
+          <div className="p-4"><Spinner /></div>
+        ) : !data || data.length === 0 ? (
+          <Empty text="No buckets" />
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="border-b text-left text-xs uppercase text-neutral-400">
+              <tr>
+                <th className="px-4 py-2">Name</th>
+                <th className="px-4 py-2">Visibility</th>
+                <th className="px-4 py-2">Created</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((b: Bucket) => (
+                <tr key={b.id} className="border-b border-neutral-100 last:border-0">
+                  <td className="px-4 py-2.5 font-mono text-xs">{b.name}</td>
+                  <td className="px-4 py-2.5">
+                    <Badge tone={b.visibility === "public" ? "green" : "neutral"}>{b.visibility}</Badge>
+                  </td>
+                  <td className="px-4 py-2.5 text-neutral-500">{fmt(b.created_at)}</td>
+                  <td className="px-4 py-2.5 text-right space-x-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        update.mutate({
+                          id: b.id,
+                          visibility: b.visibility === "public" ? "private" : "public",
+                        })
+                      }
+                    >
+                      Toggle
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => window.confirm(`Delete bucket ${b.name}?`) && del.mutate(b.id)}
+                    >
+                      Delete
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function KeysTab({ pid }: { pid: number }) {
+  const { data, isLoading } = useApiKeys(pid);
+  const create = useCreateApiKey(pid);
+  const revoke = useRevokeApiKey(pid);
+  const [name, setName] = useState("");
+  const [created, setCreated] = useState<string | null>(null);
+
+  function onCreate(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    create.mutate({ name: name.trim() }, {
+      onSuccess: (r) => {
+        setCreated(r.secret);
+        setName("");
+      },
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <form onSubmit={onCreate} className="flex items-end gap-3">
+          <div className="flex-1">
+            <Field label="Key name">
+              <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+          </div>
+          <Button type="submit" disabled={create.isPending}>Create key</Button>
+        </form>
+        {created && (
+          <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
+            <div className="font-medium text-amber-800">
+              Copy this secret now — it won't be shown again:
+            </div>
+            <code className="mt-1 block break-all rounded bg-white p-2 font-mono text-xs">{created}</code>
+            <Button size="sm" className="mt-2" onClick={() => navigator.clipboard.writeText(created)}>
+              Copy
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        {isLoading ? (
+          <div className="p-4"><Spinner /></div>
+        ) : !data || data.length === 0 ? (
+          <Empty text="No API keys" />
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="border-b text-left text-xs uppercase text-neutral-400">
+              <tr>
+                <th className="px-4 py-2">Name</th>
+                <th className="px-4 py-2">Prefix</th>
+                <th className="px-4 py-2">Status</th>
+                <th className="px-4 py-2">Last used</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((k) => (
+                <tr key={k.id} className="border-b border-neutral-100 last:border-0">
+                  <td className="px-4 py-2.5">{k.name}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{k.key_prefix}…</td>
+                  <td className="px-4 py-2.5">
+                    <Badge tone={k.status === "active" ? "green" : "red"}>{k.status}</Badge>
+                  </td>
+                  <td className="px-4 py-2.5 text-neutral-500">
+                    {k.last_used_at ? fmt(k.last_used_at) : "—"}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    {k.status === "active" && (
+                      <Button size="sm" variant="ghost" onClick={() => revoke.mutate(k.id)}>
+                        Revoke
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function ObjectsTab({ pid }: { pid: number }) {
+  const { data, isLoading } = useObjects(pid);
+  const del = useDeleteObject(pid);
+  return (
+    <Card>
+      {isLoading ? (
+        <div className="p-4"><Spinner /></div>
+      ) : !data || data.length === 0 ? (
+        <Empty text="No objects yet (consumers upload via API key)" />
+      ) : (
+        <table className="w-full text-sm">
+          <thead className="border-b text-left text-xs uppercase text-neutral-400">
+            <tr>
+              <th className="px-4 py-2">Key</th>
+              <th className="px-4 py-2">Type</th>
+              <th className="px-4 py-2">Size</th>
+              <th className="px-4 py-2">Visibility</th>
+              <th className="px-4 py-2">Created</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((o) => (
+              <tr key={o.id} className="border-b border-neutral-100 last:border-0">
+                <td className="max-w-[20rem] truncate px-4 py-2.5 font-mono text-xs" title={o.obj_key}>
+                  {o.obj_key}
+                </td>
+                <td className="px-4 py-2.5 text-neutral-500">{o.content_type ?? "—"}</td>
+                <td className="px-4 py-2.5 text-neutral-500">{humanSize(o.size_bytes)}</td>
+                <td className="px-4 py-2.5">
+                  <Badge tone={o.visibility === "public" ? "green" : "neutral"}>{o.visibility}</Badge>
+                </td>
+                <td className="px-4 py-2.5 text-neutral-500">{fmt(o.created_at)}</td>
+                <td className="px-4 py-2.5 text-right space-x-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      try {
+                        const u = await fetchObjectUrl(pid, o.id);
+                        window.open(u, "_blank");
+                      } catch (e) {
+                        window.alert((e as Error).message);
+                      }
+                    }}
+                  >
+                    Open
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => window.confirm("Delete object?") && del.mutate(o.id)}
+                  >
+                    Delete
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
+
+function AuditTab({ pid }: { pid: number }) {
+  const { data, isLoading } = useAudit(pid);
+  return (
+    <Card>
+      {isLoading ? (
+        <div className="p-4"><Spinner /></div>
+      ) : !data || data.length === 0 ? (
+        <Empty text="No audit entries" />
+      ) : (
+        <table className="w-full text-sm">
+          <thead className="border-b text-left text-xs uppercase text-neutral-400">
+            <tr>
+              <th className="px-4 py-2">Time</th>
+              <th className="px-4 py-2">Action</th>
+              <th className="px-4 py-2">Bucket</th>
+              <th className="px-4 py-2">Key</th>
+              <th className="px-4 py-2">IP</th>
+              <th className="px-4 py-2">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((a) => (
+              <tr key={a.id} className="border-b border-neutral-100 last:border-0">
+                <td className="px-4 py-2.5 text-neutral-500">{fmt(a.created_at)}</td>
+                <td className="px-4 py-2.5 font-mono text-xs">{a.action}</td>
+                <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{a.bucket ?? "—"}</td>
+                <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{a.obj_key ?? "—"}</td>
+                <td className="px-4 py-2.5 text-neutral-500">{a.ip ?? "—"}</td>
+                <td className="px-4 py-2.5">
+                  <Badge tone={a.status === "ok" ? "green" : "red"}>{a.status}</Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
+
+function humanSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

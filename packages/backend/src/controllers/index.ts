@@ -5,6 +5,8 @@ import { projectsController } from "./projects.controller.js";
 import { apiKeysController } from "./api-keys.controller.js";
 import { bucketsController } from "./buckets.controller.js";
 import { objectsController } from "./objects.controller.js";
+import { adminObjectsController } from "./admin-objects.controller.js";
+import { auditController } from "./audit.controller.js";
 import { adminAuth } from "../middleware/admin-auth.js";
 import { apiKeyAuth } from "../middleware/api-key-auth.js";
 import { ok } from "../http/respond.js";
@@ -32,5 +34,15 @@ admin.use(
   "/projects/:projectId/buckets",
   bucketsController.routes(),
   bucketsController.allowedMethods(),
+);
+admin.use(
+  "/projects/:projectId/objects",
+  adminObjectsController.routes(),
+  adminObjectsController.allowedMethods(),
+);
+admin.use(
+  "/projects/:projectId/audit",
+  auditController.routes(),
+  auditController.allowedMethods(),
 );
 router.use("/api/admin", admin.routes(), admin.allowedMethods());

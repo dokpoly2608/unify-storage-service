@@ -1,0 +1,86 @@
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { clsx } from "clsx";
+
+export function Button({
+  variant = "primary",
+  size = "md",
+  className,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "ghost" | "danger" | "outline";
+  size?: "sm" | "md";
+}) {
+  const base =
+    "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition disabled:opacity-50 disabled:cursor-not-allowed";
+  const variants = {
+    primary: "bg-neutral-900 text-white hover:bg-neutral-700",
+    outline: "border border-neutral-300 text-neutral-700 hover:bg-neutral-100",
+    ghost: "text-neutral-600 hover:bg-neutral-100",
+    danger: "bg-red-600 text-white hover:bg-red-500",
+  };
+  const sizes = { sm: "px-2.5 py-1 text-xs", md: "px-3.5 py-2 text-sm" };
+  return <button className={clsx(base, variants[variant], sizes[size], className)} {...rest} />;
+}
+
+export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      className={clsx(
+        "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-400",
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      className={clsx(
+        "rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500",
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </select>
+  );
+}
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium text-neutral-500">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function Card({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={clsx("rounded-lg border border-neutral-200 bg-white", className)}>{children}</div>
+  );
+}
+
+export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "green" | "amber" | "red" }) {
+  const tones = {
+    neutral: "bg-neutral-100 text-neutral-600",
+    green: "bg-green-100 text-green-700",
+    amber: "bg-amber-100 text-amber-700",
+    red: "bg-red-100 text-red-700",
+  };
+  return (
+    <span className={clsx("inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium", tones[tone])}>
+      {children}
+    </span>
+  );
+}
+
+export function Empty({ text }: { text: string }) {
+  return <div className="py-10 text-center text-sm text-neutral-400">{text}</div>;
+}
+
+export function Spinner() {
+  return <div className="animate-pulse text-sm text-neutral-400">Loading…</div>;
+}

@@ -1,5 +1,9 @@
 import * as auditDao from "../dao/audit-logs.dao.js";
 
+export function listAudit(projectId: number, limit = 50) {
+  return auditDao.listByProject(projectId, limit);
+}
+
 export interface Actor {
   apiKeyId?: number;
   userId?: number;
