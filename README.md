@@ -58,6 +58,8 @@ A zero-dependency reference client is in [`examples/consumer.mjs`](examples/cons
 
 ## Deployment (Dokploy) & Auto-deploy
 
+> Detailed, reusable guide (workflow, Dokploy setup, current effect): **[`docs/dokploy-autodeploy/`](docs/dokploy-autodeploy/)**
+
 The service runs on a self-hosted **Dokploy** (Docker Swarm on an OrbStack VM), exposed through frp tunnels on the public Aliyun host `8.153.163.82` (no domain / no TLS — raw IP:port over HTTP, by design):
 
 - App + admin console: `http://8.153.163.82:8803`
