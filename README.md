@@ -44,6 +44,8 @@ MinIO runs as a container (OrbStack/Docker). See `docker-compose.yml` and `scrip
 
 ## Consumers (how an app integrates)
 
+> Developer docs (concepts, full API reference, access model): **[`docs/developer/`](docs/developer/)**
+
 Any app (e.g. `snapshot-kb`) uses the service with a single project API key:
 
 1. In the console: create a **project**, a **bucket** (public or private), and an **API key** — copy the secret shown once.
