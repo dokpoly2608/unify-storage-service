@@ -17,5 +17,12 @@
   "devDependencies": {
     "concurrently": "^9.1.0",
     "typescript": "^5.5.4"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "esbuild",
+      "prisma"
+    ]
   }
 }
