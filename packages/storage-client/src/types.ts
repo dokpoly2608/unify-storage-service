@@ -9,6 +9,14 @@ export interface StorageConfig {
   pathStyle?: boolean;
   /** Optional CDN/public base; when set, public URLs are served from here. */
   cdnBaseUrl?: string;
+  /**
+   * Optional PUBLIC endpoint used ONLY to generate externally-reachable URLs
+   * (presignedGetObject + publicUrl). The connection still uses endPoint above.
+   * Defaults to endPoint when not set (e.g. local dev where they're the same).
+   */
+  publicEndPoint?: string;
+  publicPort?: number;
+  publicUseSSL?: boolean;
 }
 
 export interface PutObjectParams {

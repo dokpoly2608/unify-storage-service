@@ -10,6 +10,9 @@ export const storage: StorageClient = createStorageClient({
   secretKey: minioConfig.secretKey,
   region: minioConfig.region,
   cdnBaseUrl: minioConfig.cdnBaseUrl,
+  publicEndPoint: minioConfig.publicEndPoint,
+  publicPort: minioConfig.publicPort,
+  publicUseSSL: minioConfig.publicUseSSL,
 });
 
 export const defaultBucket = minioConfig.defaultBucket;

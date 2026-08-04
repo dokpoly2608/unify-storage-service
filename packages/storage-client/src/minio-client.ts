@@ -9,26 +9,44 @@ import type {
 
 /** StorageClient implementation backed by the `minio` npm SDK (S3-compatible). */
 export class MinioStorageClient implements StorageClient {
+  /** Internal connection client — used for all object operations (fast, in-network). */
   private readonly client: MinioClient;
+  /** URL-signing client — used to generate externally-reachable URLs (presigned/publicUrl).
+   *  Points at the PUBLIC endpoint when configured, else equals `client`. */
+  private readonly urlClient: MinioClient;
   private readonly cdnBaseUrl?: string;
-  private readonly endPoint: string;
-  private readonly port: number;
-  private readonly useSSL: boolean;
+  private readonly urlEndPoint: string;
+  private readonly urlPort: number;
+  private readonly urlUseSSL: boolean;
 
   constructor(config: StorageConfig) {
-    this.client = new MinioClient({
-      endPoint: config.endPoint,
-      port: config.port,
-      useSSL: config.useSSL,
+    const base = {
       accessKey: config.accessKey,
       secretKey: config.secretKey,
       region: config.region,
       pathStyle: config.pathStyle,
+    };
+    this.client = new MinioClient({
+      ...base,
+      endPoint: config.endPoint,
+      port: config.port,
+      useSSL: config.useSSL,
     });
+
+    const hasPublic = !!config.publicEndPoint && config.publicEndPoint.trim() !== "";
+    this.urlEndPoint = hasPublic ? config.publicEndPoint as string : config.endPoint;
+    this.urlPort = hasPublic ? (config.publicPort ?? config.port) : config.port;
+    this.urlUseSSL = hasPublic ? (config.publicUseSSL ?? false) : config.useSSL;
+    this.urlClient = hasPublic
+      ? new MinioClient({
+          ...base,
+          endPoint: this.urlEndPoint,
+          port: this.urlPort,
+          useSSL: this.urlUseSSL,
+        })
+      : this.client;
+
     this.cdnBaseUrl = config.cdnBaseUrl?.replace(/\/$/, "");
-    this.endPoint = config.endPoint;
-    this.port = config.port;
-    this.useSSL = config.useSSL;
   }
 
   async bucketExists(bucket: string): Promise<boolean> {
@@ -90,15 +108,17 @@ export class MinioStorageClient implements StorageClient {
     await this.client.removeObject(bucket, key);
   }
 
+  /** Short-lived signed GET URL, generated against the PUBLIC endpoint so external
+   *  clients (browsers/other machines) can resolve it. */
   async presignedGetObject(bucket: string, key: string, expiresInSeconds = 3600): Promise<string> {
-    return this.client.presignedGetObject(bucket, key, expiresInSeconds);
+    return this.urlClient.presignedGetObject(bucket, key, expiresInSeconds);
   }
 
   publicUrl(bucket: string, key: string): string {
     if (this.cdnBaseUrl) return `${this.cdnBaseUrl}/${bucket}/${key}`;
-    const scheme = this.useSSL ? "https" : "http";
-    const defaultPort = this.useSSL ? 443 : 80;
-    const portPart = this.port === defaultPort ? "" : `:${this.port}`;
-    return `${scheme}://${this.endPoint}${portPart}/${bucket}/${key}`;
+    const scheme = this.urlUseSSL ? "https" : "http";
+    const defaultPort = this.urlUseSSL ? 443 : 80;
+    const portPart = this.urlPort === defaultPort ? "" : `:${this.urlPort}`;
+    return `${scheme}://${this.urlEndPoint}${portPart}/${bucket}/${key}`;
   }
 }

@@ -15,6 +15,11 @@ export const minioConfig = {
   region: process.env.MINIO_REGION || undefined,
   defaultBucket: process.env.MINIO_DEFAULT_BUCKET ?? "uss-default",
   cdnBaseUrl: process.env.STORAGE_CDN_BASE || undefined,
+  // Public endpoint for externally-reachable object URLs (presigned + publicUrl).
+  // When unset, URL generation falls back to endPoint (fine for local dev).
+  publicEndPoint: process.env.MINIO_PUBLIC_ENDPOINT || undefined,
+  publicPort: process.env.MINIO_PUBLIC_PORT ? Number(process.env.MINIO_PUBLIC_PORT) : undefined,
+  publicUseSSL: process.env.MINIO_PUBLIC_USE_SSL === "true",
 };
 
 export const authConfig = {
