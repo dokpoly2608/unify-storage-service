@@ -3,6 +3,8 @@
 set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT_ROOT"
+# shellcheck source=compose.sh
+source "$(dirname "$0")/compose.sh"
 
 if [ -f .pids/backend.pid ]; then
   PID="$(cat .pids/backend.pid)"
@@ -15,4 +17,4 @@ else
   echo "backend: not started"
 fi
 echo
-docker compose ps
+dc ps

@@ -8,7 +8,9 @@
 set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT_ROOT"
+# shellcheck source=compose.sh
+source "$(dirname "$0")/compose.sh"
 
 if [ -f .env ]; then set -a; source .env; set +a; fi
 
-exec docker compose --profile cli run --rm mc "$@"
+exec dc --profile cli run --rm mc "$@"

@@ -8,6 +8,8 @@
 set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT_ROOT"
+# shellcheck source=compose.sh
+source "$(dirname "$0")/compose.sh"
 
 if [ -f .env ]; then set -a; source .env; set +a; fi
 mkdir -p .pids logs
@@ -16,7 +18,7 @@ echo "[uss] building web console (see logs/build.log)..."
 pnpm --filter @uss/web build >logs/build.log 2>&1
 
 echo "[uss] starting MinIO container..."
-docker compose up -d minio
+dc up -d minio
 
 echo "[uss] starting backend (tsx)..."
 nohup pnpm --filter @uss/backend exec tsx src/index.ts >logs/backend.log 2>&1 &
