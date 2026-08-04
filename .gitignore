@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Secrets / env (NEVER commit real values). Only .env.example is tracked.
+.env
+.env.*
+!.env.example
+
+# Runtime data: MinIO volume, local storage fallback, sqlite, etc.
+data/
+*.sqlite
+*.sqlite3
+
+# Process management & logs
+.pids/
+logs/
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
