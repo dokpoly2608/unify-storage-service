@@ -34,10 +34,13 @@ Dokploy is git-backed: it re-clones the repo and rebuilds on each deploy, so the
 | Trigger | push to `master`, **ignoring doc-only changes** (`**/*.md`, `docs/**`); plus `workflow_dispatch` for manual runs |
 | Secret | `DOKPLOY_WEBHOOK_URL` = `http://8.153.163.82:8300/api/deploy/compose/<refreshToken>` |
 | Result | a non-doc push → Actions run (~7–15s) → Dokploy re-clones + rebuilds + redeploys the `app` + `minio` containers → live at `http://8.153.163.82:8803` (app) and `:8804` (MinIO) |
+| MinIO data | Named volume **`demo-uss-lhfkeu_minio-data`** — files survive every redeploy. ⚠️ Dokploy sets the compose project name = the service **appName** (`demo-uss-lhfkeu`), overriding the file's `name: uss-dokploy`, so the real volume uses the appName. See [`dokploy-setup.md`](./dokploy-setup.md) "Data persistence". |
 | Doc-only push | skips the Actions run (no rebuild) |
 | Manual redeploy | GitHub → Actions → "Run workflow", or call the webhook directly, or click Deploy in Dokploy |
 
 > The webhook URL contains the service `refreshToken` — anyone who has it can trigger deploys, so it lives in a GitHub **secret**, never in the repo.
+
+> ⚠️ **Don't accidentally wipe the stored files.** Objects live in the named volume `demo-uss-lhfkeu_minio-data`. A normal redeploy is safe, but **deleting + recreating the Compose service** (new appName → new empty volume), `docker compose down -v`, `docker volume prune`, or `docker system prune --volumes` will lose them. Full rules + a backup snippet: [`dokploy-setup.md`](./dokploy-setup.md) → "Data persistence & avoiding accidental data loss".
 
 ## Alternative (not used here)
 
