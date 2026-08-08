@@ -29,6 +29,9 @@ export async function createApiKey(
     name: input.name,
     key_prefix: prefix,
     key_hash: hash,
+    // Stored in plaintext so admins can re-copy it later. SECURITY TRADE-OFF: a DB
+    // compromise exposes every key (key_hash alone would not). Accepted by design.
+    key_secret: fullKey,
     scopes: input.scopes ?? null,
   });
   const { key_hash: _omit, ...safe } = row;

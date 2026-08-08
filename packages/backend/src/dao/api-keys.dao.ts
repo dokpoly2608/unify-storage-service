@@ -19,6 +19,7 @@ export async function create(data: {
   name: string;
   key_prefix: string;
   key_hash: string;
+  key_secret: string;
   scopes: unknown;
 }) {
   const result = await db
@@ -28,6 +29,7 @@ export async function create(data: {
       name: data.name,
       key_prefix: data.key_prefix,
       key_hash: data.key_hash,
+      key_secret: data.key_secret,
       scopes: data.scopes != null ? JSON.stringify(data.scopes) : null,
     })
     .executeTakeFirstOrThrow();

@@ -22,6 +22,7 @@ model api_keys {
   name         String    @db.VarChar(128)
   key_prefix   String    @db.VarChar(32)
   key_hash     String    @db.VarChar(255)
+  key_secret   String?   @db.VarChar(128)
   scopes       Json?
   status       String    @default("active") @db.VarChar(32)
   expires_at   DateTime? @db.DateTime(0)

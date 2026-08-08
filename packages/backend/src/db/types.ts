@@ -39,6 +39,7 @@ export interface Database {
     name: string;
     key_prefix: string;
     key_hash: string;
+    key_secret: string | null;
     scopes: unknown;
     status: Generated<string>;
     expires_at: string | null;

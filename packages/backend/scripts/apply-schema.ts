@@ -18,6 +18,23 @@ for (const name of required) {
 const sqlPath = path.resolve(__dirname, "../src/db/schema.mysql.sql");
 const sql = fs.readFileSync(sqlPath, "utf8");
 
+/** Add a column to an existing table if it isn't there yet. */
+async function addColumnIfMissing(
+  conn: mysql.Connection,
+  table: string,
+  column: string,
+  defn: string,
+) {
+  const [rows] = await conn.query<{ COLUMN_NAME: string }[]>(
+    "SELECT COLUMN_NAME FROM information_schema.columns WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?",
+    [process.env.MYSQL_DATABASE, table, column],
+  );
+  if (rows.length === 0) {
+    await conn.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${defn}`);
+    console.log(`[apply-schema] added column ${table}.${column}`);
+  }
+}
+
 const conn = await mysql.createConnection({
   host: process.env.MYSQL_HOST,
   port: Number(process.env.MYSQL_PORT),
@@ -30,6 +47,11 @@ const conn = await mysql.createConnection({
 try {
   await conn.query("SET time_zone = '+00:00'");
   await conn.query(sql);
+
+  // Additive migrations: CREATE TABLE IF NOT EXISTS won't alter an already-existing
+  // table, so columns added after launch are applied here (idempotent, version-safe).
+  await addColumnIfMissing(conn, "api_keys", "key_secret", "VARCHAR(128) NULL");
+
   const [rows] = await conn.query<{ TABLE_NAME: string }[]>(
     "SELECT TABLE_NAME FROM information_schema.tables WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME",
     [process.env.MYSQL_DATABASE],

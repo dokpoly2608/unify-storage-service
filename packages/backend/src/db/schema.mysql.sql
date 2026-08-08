@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS api_keys (
   name         VARCHAR(128) NOT NULL,
   key_prefix   VARCHAR(32) NOT NULL,
   key_hash     VARCHAR(255) NOT NULL,
+  key_secret   VARCHAR(128) NULL,  -- plaintext secret, stored so admins can re-copy it
   scopes       JSON NULL,
   status       VARCHAR(32) NOT NULL DEFAULT 'active',
   expires_at   DATETIME NULL,
