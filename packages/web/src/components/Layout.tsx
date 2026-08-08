@@ -21,7 +21,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </Button>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+      <main className="mx-auto w-[92%] min-w-[1100px] max-w-[1600px] px-6 py-8">{children}</main>
     </div>
   );
 }
