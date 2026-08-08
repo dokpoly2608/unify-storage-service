@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   fetchObjectUrl,
   useApiKeys,
@@ -17,13 +17,20 @@ import {
 import { Badge, Button, Card, Empty, Field, Input, Select, Spinner } from "../components/ui";
 import { fmt } from "./Projects";
 
-type Tab = "buckets" | "keys" | "objects" | "audit";
+const TABS = ["buckets", "keys", "objects", "audit"] as const;
+type Tab = (typeof TABS)[number];
 
 export function ProjectDetail() {
-  const { id } = useParams();
+  const { id, tab } = useParams();
+  const navigate = useNavigate();
   const pid = Number(id);
-  const [tab, setTab] = useState<Tab>("buckets");
   if (!Number.isFinite(pid)) return <div className="text-red-600">Invalid project</div>;
+  // The active tab lives in the URL path (/projects/:id/:tab). Redirect bare or
+  // unknown values to the default so the URL always reflects the current view.
+  if (!tab || !(TABS as readonly string[]).includes(tab)) {
+    return <Navigate to={`/projects/${pid}/buckets`} replace />;
+  }
+  const activeTab = tab as Tab;
 
   const tabs: { key: Tab; label: string }[] = [
     { key: "buckets", label: "Buckets" },
@@ -43,9 +50,9 @@ export function ProjectDetail() {
         {tabs.map((t) => (
           <button
             key={t.key}
-            onClick={() => setTab(t.key)}
+            onClick={() => navigate(`/projects/${pid}/${t.key}`)}
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
-              tab === t.key
+              activeTab === t.key
                 ? "border-neutral-900 text-neutral-900"
                 : "border-transparent text-neutral-500 hover:text-neutral-800"
             }`}
@@ -54,10 +61,10 @@ export function ProjectDetail() {
           </button>
         ))}
       </div>
-      {tab === "buckets" && <BucketsTab pid={pid} />}
-      {tab === "keys" && <KeysTab pid={pid} />}
-      {tab === "objects" && <ObjectsTab pid={pid} />}
-      {tab === "audit" && <AuditTab pid={pid} />}
+      {activeTab === "buckets" && <BucketsTab pid={pid} />}
+      {activeTab === "keys" && <KeysTab pid={pid} />}
+      {activeTab === "objects" && <ObjectsTab pid={pid} />}
+      {activeTab === "audit" && <AuditTab pid={pid} />}
     </div>
   );
 }

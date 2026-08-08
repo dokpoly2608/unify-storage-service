@@ -17,6 +17,7 @@ export function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Protected><Projects /></Protected>} />
       <Route path="/projects/:id" element={<Protected><ProjectDetail /></Protected>} />
+      <Route path="/projects/:id/:tab" element={<Protected><ProjectDetail /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
