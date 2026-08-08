@@ -334,40 +334,60 @@ function ObjectsTab({ pid }: { pid: number }) {
 }
 
 function AuditTab({ pid }: { pid: number }) {
-  const { data, isLoading } = useAudit(pid);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const { data, isLoading } = useAudit(pid, { page });
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+
   return (
     <Card>
       {isLoading ? (
         <div className="p-4"><Spinner /></div>
-      ) : !data || data.length === 0 ? (
+      ) : !data || data.items.length === 0 ? (
         <Empty text="No audit entries" />
       ) : (
-        <table className="w-full text-sm">
-          <thead className="border-b text-left text-xs uppercase text-neutral-400">
-            <tr>
-              <th className="px-4 py-2">Time</th>
-              <th className="px-4 py-2">Action</th>
-              <th className="px-4 py-2">Bucket</th>
-              <th className="px-4 py-2">Key</th>
-              <th className="px-4 py-2">IP</th>
-              <th className="px-4 py-2">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((a) => (
-              <tr key={a.id} className="border-b border-neutral-100 last:border-0">
-                <td className="px-4 py-2.5 text-neutral-500">{fmt(a.created_at)}</td>
-                <td className="px-4 py-2.5 font-mono text-xs">{a.action}</td>
-                <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{a.bucket ?? "—"}</td>
-                <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{a.obj_key ?? "—"}</td>
-                <td className="px-4 py-2.5 text-neutral-500">{a.ip ?? "—"}</td>
-                <td className="px-4 py-2.5">
-                  <Badge tone={a.status === "ok" ? "green" : "red"}>{a.status}</Badge>
-                </td>
+        <>
+          <table className="w-full text-sm">
+            <thead className="border-b text-left text-xs uppercase text-neutral-400">
+              <tr>
+                <th className="px-4 py-2">Time</th>
+                <th className="px-4 py-2">Action</th>
+                <th className="px-4 py-2">Bucket</th>
+                <th className="px-4 py-2">Key</th>
+                <th className="px-4 py-2">IP</th>
+                <th className="px-4 py-2">Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.items.map((a) => (
+                <tr key={a.id} className="border-b border-neutral-100 last:border-0">
+                  <td className="px-4 py-2.5 text-neutral-500">{fmt(a.created_at)}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs">{a.action}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{a.bucket ?? "—"}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{a.obj_key ?? "—"}</td>
+                  <td className="px-4 py-2.5 text-neutral-500">{a.ip ?? "—"}</td>
+                  <td className="px-4 py-2.5">
+                    <Badge tone={a.status === "ok" ? "green" : "red"}>{a.status}</Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="border-t border-neutral-100">
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              onChange={(p) =>
+                setSearchParams((prev) => {
+                  const next = new URLSearchParams(prev);
+                  if (p === 1) next.delete("page");
+                  else next.set("page", String(p));
+                  return next;
+                })
+              }
+            />
+          </div>
+        </>
       )}
     </Card>
   );

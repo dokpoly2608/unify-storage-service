@@ -227,8 +227,14 @@ export async function fetchObjectUrl(pid: number, id: number): Promise<string> {
 }
 
 // ---- audit ----
-export const useAudit = (pid: number) =>
-  useQuery({
-    queryKey: ["audit", pid],
-    queryFn: () => api.get<AuditRow[]>(`/api/admin/projects/${pid}/audit`),
+export const useAudit = (pid: number, opts: { page: number; limit?: number }) => {
+  const limit = opts.limit ?? 50;
+  const offset = (Math.max(1, opts.page) - 1) * limit;
+  return useQuery({
+    queryKey: ["audit", pid, opts.page, limit],
+    queryFn: () =>
+      api.get<Page<AuditRow>>(
+        `/api/admin/projects/${pid}/audit?limit=${limit}&offset=${offset}`,
+      ),
   });
+};
