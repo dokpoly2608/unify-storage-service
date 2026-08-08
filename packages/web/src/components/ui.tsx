@@ -162,45 +162,73 @@ export function Spinner() {
   return <div className="animate-pulse text-sm text-neutral-400">Loading…</div>;
 }
 
-/** Compact Prev / windowed-numbers / Next pager. Hidden when there's a single page. */
+/** Compact Prev / windowed-numbers / Next pager, with an optional "rows per page"
+ *  selector on the left. Hidden only when there's a single page AND no page-size
+ *  control is provided. */
 export function Pagination({
   page,
   totalPages,
   onChange,
+  pageSize,
+  pageSizeOptions = [10, 15, 20, 25, 30, 50, 100, 150],
+  onPageSizeChange,
 }: {
   page: number;
   totalPages: number;
   onChange: (page: number) => void;
+  pageSize?: number;
+  pageSizeOptions?: number[];
+  onPageSizeChange?: (size: number) => void;
 }) {
-  if (totalPages <= 1) return null;
+  if (totalPages <= 1 && !onPageSizeChange) return null;
   const start = Math.max(1, page - 2);
   const end = Math.min(totalPages, start + 4);
   const pages: number[] = [];
   for (let p = start; p <= end; p++) pages.push(p);
   return (
-    <div className="flex items-center justify-center gap-1.5 px-4 py-3 text-sm">
-      <IconButton label="Previous page" variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        <ChevronLeft size={16} />
-      </IconButton>
-      {pages.map((p) => (
-        <Button
-          key={p}
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 text-sm">
+      <div className="flex items-center gap-2 text-neutral-500">
+        {onPageSizeChange && pageSize != null ? (
+          <>
+            <span className="hidden sm:inline">Rows per page</span>
+            <select
+              value={pageSize}
+              onChange={(e) => onPageSizeChange(Number(e.target.value))}
+              className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-xs outline-none focus:border-neutral-500"
+            >
+              {pageSizeOptions.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <IconButton label="Previous page" variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+          <ChevronLeft size={16} />
+        </IconButton>
+        {pages.map((p) => (
+          <Button
+            key={p}
+            size="sm"
+            variant={p === page ? "primary" : "outline"}
+            onClick={() => onChange(p)}
+          >
+            {p}
+          </Button>
+        ))}
+        <IconButton
+          label="Next page"
+          variant="outline"
           size="sm"
-          variant={p === page ? "primary" : "outline"}
-          onClick={() => onChange(p)}
+          disabled={page >= totalPages}
+          onClick={() => onChange(page + 1)}
         >
-          {p}
-        </Button>
-      ))}
-      <IconButton
-        label="Next page"
-        variant="outline"
-        size="sm"
-        disabled={page >= totalPages}
-        onClick={() => onChange(page + 1)}
-      >
-        <ChevronRight size={16} />
-      </IconButton>
+          <ChevronRight size={16} />
+        </IconButton>
+      </div>
     </div>
   );
 }

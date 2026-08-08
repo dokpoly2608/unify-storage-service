@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   useApiKeys,
@@ -277,10 +277,30 @@ function KeySecretCell({ secret }: { secret: string | null }) {
 function ObjectsTab({ pid }: { pid: number }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
-  const { data, isLoading } = useObjects(pid, { page });
+  const limit = Math.min(200, Math.max(1, Number(searchParams.get("limit")) || 50));
+  const { data, isLoading } = useObjects(pid, { page, limit });
   const del = useDeleteObject(pid);
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
   const [preview, setPreview] = useState<ObjectRow | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [page, limit]);
+
+  const onPage = (p: number) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (p === 1) next.delete("page");
+      else next.set("page", String(p));
+      return next;
+    });
+  const onPageSize = (n: number) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("limit", String(n));
+      next.delete("page");
+      return next;
+    });
 
   return (
     <>
@@ -291,68 +311,65 @@ function ObjectsTab({ pid }: { pid: number }) {
           <Empty text="No objects yet (consumers upload via API key)" />
         ) : (
           <>
-            <table className="w-full text-sm">
-              <thead className="border-b text-left text-xs uppercase text-neutral-400">
-                <tr>
-                  <th className="px-4 py-2">Key</th>
-                  <th className="px-4 py-2">Type</th>
-                  <th className="px-4 py-2">Size</th>
-                  <th className="px-4 py-2">Visibility</th>
-                  <th className="px-4 py-2">Created</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((o) => (
-                  <tr key={o.id} className="border-b border-neutral-100 last:border-0">
-                    <td className="max-w-[28rem] truncate px-4 py-2.5 font-mono text-xs" title={o.obj_key}>
-                      {o.obj_key}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{o.content_type ?? "—"}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{humanSize(o.size_bytes)}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5">
-                      <Badge tone={o.visibility === "public" ? "green" : "neutral"}>{o.visibility}</Badge>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{fmt(o.created_at)}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        {isPreviewable(o) ? (
-                          <IconButton label="Preview" variant="outline" onClick={() => setPreview(o)}>
-                            <Eye size={15} />
-                          </IconButton>
-                        ) : (
-                          <IconButton label="Open in new tab" variant="outline" onClick={() => openObjectInTab(pid, o.id)}>
-                            <ExternalLink size={15} />
-                          </IconButton>
-                        )}
-                        <IconButton label="Download" variant="ghost" onClick={() => downloadObject(pid, o.id)}>
-                          <Download size={15} />
-                        </IconButton>
-                        <IconButton
-                          label="Delete"
-                          variant="ghost"
-                          onClick={() => window.confirm("Delete object?") && del.mutate(o.id)}
-                        >
-                          <Trash2 size={15} />
-                        </IconButton>
-                      </div>
-                    </td>
+            <div ref={scrollRef} className="max-h-[calc(100vh-17rem)] overflow-auto">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 z-10 border-b border-neutral-200 bg-neutral-50 text-left text-xs uppercase text-neutral-400">
+                  <tr>
+                    <th className="px-4 py-2">Key</th>
+                    <th className="px-4 py-2">Type</th>
+                    <th className="px-4 py-2">Size</th>
+                    <th className="px-4 py-2">Visibility</th>
+                    <th className="px-4 py-2">Created</th>
+                    <th></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.items.map((o) => (
+                    <tr key={o.id} className="border-b border-neutral-100 bg-white last:border-0">
+                      <td className="max-w-[28rem] truncate px-4 py-2.5 font-mono text-xs" title={o.obj_key}>
+                        {o.obj_key}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{o.content_type ?? "—"}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{humanSize(o.size_bytes)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5">
+                        <Badge tone={o.visibility === "public" ? "green" : "neutral"}>{o.visibility}</Badge>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{fmt(o.created_at)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          {isPreviewable(o) ? (
+                            <IconButton label="Preview" variant="outline" onClick={() => setPreview(o)}>
+                              <Eye size={15} />
+                            </IconButton>
+                          ) : (
+                            <IconButton label="Open in new tab" variant="outline" onClick={() => openObjectInTab(pid, o.id)}>
+                              <ExternalLink size={15} />
+                            </IconButton>
+                          )}
+                          <IconButton label="Download" variant="ghost" onClick={() => downloadObject(pid, o.id)}>
+                            <Download size={15} />
+                          </IconButton>
+                          <IconButton
+                            label="Delete"
+                            variant="ghost"
+                            onClick={() => window.confirm("Delete object?") && del.mutate(o.id)}
+                          >
+                            <Trash2 size={15} />
+                          </IconButton>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <div className="border-t border-neutral-100">
               <Pagination
                 page={page}
                 totalPages={totalPages}
-                onChange={(p) =>
-                  setSearchParams((prev) => {
-                    const next = new URLSearchParams(prev);
-                    if (p === 1) next.delete("page");
-                    else next.set("page", String(p));
-                    return next;
-                  })
-                }
+                pageSize={limit}
+                onChange={onPage}
+                onPageSizeChange={onPageSize}
               />
             </div>
           </>
@@ -368,8 +385,28 @@ function ObjectsTab({ pid }: { pid: number }) {
 function AuditTab({ pid }: { pid: number }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
-  const { data, isLoading } = useAudit(pid, { page });
+  const limit = Math.min(200, Math.max(1, Number(searchParams.get("limit")) || 50));
+  const { data, isLoading } = useAudit(pid, { page, limit });
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [page, limit]);
+
+  const onPage = (p: number) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (p === 1) next.delete("page");
+      else next.set("page", String(p));
+      return next;
+    });
+  const onPageSize = (n: number) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("limit", String(n));
+      next.delete("page");
+      return next;
+    });
 
   return (
     <Card>
@@ -379,44 +416,43 @@ function AuditTab({ pid }: { pid: number }) {
         <Empty text="No audit entries" />
       ) : (
         <>
-          <table className="w-full text-sm">
-            <thead className="border-b text-left text-xs uppercase text-neutral-400">
-              <tr>
-                <th className="px-4 py-2">Time</th>
-                <th className="px-4 py-2">Action</th>
-                <th className="px-4 py-2">Bucket</th>
-                <th className="px-4 py-2">Key</th>
-                <th className="px-4 py-2">IP</th>
-                <th className="px-4 py-2">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((a) => (
-                <tr key={a.id} className="border-b border-neutral-100 last:border-0">
-                  <td className="px-4 py-2.5 text-neutral-500">{fmt(a.created_at)}</td>
-                  <td className="px-4 py-2.5 font-mono text-xs">{a.action}</td>
-                  <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{a.bucket ?? "—"}</td>
-                  <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{a.obj_key ?? "—"}</td>
-                  <td className="px-4 py-2.5 text-neutral-500">{a.ip ?? "—"}</td>
-                  <td className="px-4 py-2.5">
-                    <Badge tone={a.status === "ok" ? "green" : "red"}>{a.status}</Badge>
-                  </td>
+          <div ref={scrollRef} className="max-h-[calc(100vh-17rem)] overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10 border-b border-neutral-200 bg-neutral-50 text-left text-xs uppercase text-neutral-400">
+                <tr>
+                  <th className="px-4 py-2">Time</th>
+                  <th className="px-4 py-2">Action</th>
+                  <th className="px-4 py-2">Bucket</th>
+                  <th className="px-4 py-2">Key</th>
+                  <th className="px-4 py-2">IP</th>
+                  <th className="px-4 py-2">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.items.map((a) => (
+                  <tr key={a.id} className="border-b border-neutral-100 bg-white last:border-0">
+                    <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{fmt(a.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs">{a.action}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{a.bucket ?? "—"}</td>
+                    <td className="max-w-[20rem] truncate px-4 py-2.5 font-mono text-xs text-neutral-500" title={a.obj_key ?? ""}>
+                      {a.obj_key ?? "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-neutral-500">{a.ip ?? "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      <Badge tone={a.status === "ok" ? "green" : "red"}>{a.status}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="border-t border-neutral-100">
             <Pagination
               page={page}
               totalPages={totalPages}
-              onChange={(p) =>
-                setSearchParams((prev) => {
-                  const next = new URLSearchParams(prev);
-                  if (p === 1) next.delete("page");
-                  else next.set("page", String(p));
-                  return next;
-                })
-              }
+              pageSize={limit}
+              onChange={onPage}
+              onPageSizeChange={onPageSize}
             />
           </div>
         </>
