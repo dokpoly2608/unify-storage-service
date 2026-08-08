@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   fetchObjectUrl,
   useApiKeys,
@@ -14,7 +14,7 @@ import {
   useUpdateBucket,
   type Bucket,
 } from "../api";
-import { Badge, Button, Card, Empty, Field, Input, Select, Spinner } from "../components/ui";
+import { Badge, Button, Card, Empty, Field, Input, Pagination, Select, Spinner } from "../components/ui";
 import { fmt } from "./Projects";
 
 const TABS = ["buckets", "keys", "objects", "audit"] as const;
@@ -249,65 +249,85 @@ function KeysTab({ pid }: { pid: number }) {
 }
 
 function ObjectsTab({ pid }: { pid: number }) {
-  const { data, isLoading } = useObjects(pid);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const { data, isLoading } = useObjects(pid, { page });
   const del = useDeleteObject(pid);
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+
   return (
     <Card>
       {isLoading ? (
         <div className="p-4"><Spinner /></div>
-      ) : !data || data.length === 0 ? (
+      ) : !data || data.items.length === 0 ? (
         <Empty text="No objects yet (consumers upload via API key)" />
       ) : (
-        <table className="w-full text-sm">
-          <thead className="border-b text-left text-xs uppercase text-neutral-400">
-            <tr>
-              <th className="px-4 py-2">Key</th>
-              <th className="px-4 py-2">Type</th>
-              <th className="px-4 py-2">Size</th>
-              <th className="px-4 py-2">Visibility</th>
-              <th className="px-4 py-2">Created</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((o) => (
-              <tr key={o.id} className="border-b border-neutral-100 last:border-0">
-                <td className="max-w-[20rem] truncate px-4 py-2.5 font-mono text-xs" title={o.obj_key}>
-                  {o.obj_key}
-                </td>
-                <td className="px-4 py-2.5 text-neutral-500">{o.content_type ?? "—"}</td>
-                <td className="px-4 py-2.5 text-neutral-500">{humanSize(o.size_bytes)}</td>
-                <td className="px-4 py-2.5">
-                  <Badge tone={o.visibility === "public" ? "green" : "neutral"}>{o.visibility}</Badge>
-                </td>
-                <td className="px-4 py-2.5 text-neutral-500">{fmt(o.created_at)}</td>
-                <td className="px-4 py-2.5 text-right space-x-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={async () => {
-                      try {
-                        const u = await fetchObjectUrl(pid, o.id);
-                        window.open(u, "_blank");
-                      } catch (e) {
-                        window.alert((e as Error).message);
-                      }
-                    }}
-                  >
-                    Open
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => window.confirm("Delete object?") && del.mutate(o.id)}
-                  >
-                    Delete
-                  </Button>
-                </td>
+        <>
+          <table className="w-full text-sm">
+            <thead className="border-b text-left text-xs uppercase text-neutral-400">
+              <tr>
+                <th className="px-4 py-2">Key</th>
+                <th className="px-4 py-2">Type</th>
+                <th className="px-4 py-2">Size</th>
+                <th className="px-4 py-2">Visibility</th>
+                <th className="px-4 py-2">Created</th>
+                <th></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.items.map((o) => (
+                <tr key={o.id} className="border-b border-neutral-100 last:border-0">
+                  <td className="max-w-[20rem] truncate px-4 py-2.5 font-mono text-xs" title={o.obj_key}>
+                    {o.obj_key}
+                  </td>
+                  <td className="px-4 py-2.5 text-neutral-500">{o.content_type ?? "—"}</td>
+                  <td className="px-4 py-2.5 text-neutral-500">{humanSize(o.size_bytes)}</td>
+                  <td className="px-4 py-2.5">
+                    <Badge tone={o.visibility === "public" ? "green" : "neutral"}>{o.visibility}</Badge>
+                  </td>
+                  <td className="px-4 py-2.5 text-neutral-500">{fmt(o.created_at)}</td>
+                  <td className="px-4 py-2.5 text-right space-x-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          const u = await fetchObjectUrl(pid, o.id);
+                          window.open(u, "_blank");
+                        } catch (e) {
+                          window.alert((e as Error).message);
+                        }
+                      }}
+                    >
+                      Open
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => window.confirm("Delete object?") && del.mutate(o.id)}
+                    >
+                      Delete
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="border-t border-neutral-100">
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              onChange={(p) =>
+                setSearchParams((prev) => {
+                  const next = new URLSearchParams(prev);
+                  if (p === 1) next.delete("page");
+                  else next.set("page", String(p));
+                  return next;
+                })
+              }
+            />
+          </div>
+        </>
       )}
     </Card>
   );

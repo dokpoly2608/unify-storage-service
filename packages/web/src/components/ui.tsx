@@ -84,3 +84,45 @@ export function Empty({ text }: { text: string }) {
 export function Spinner() {
   return <div className="animate-pulse text-sm text-neutral-400">Loading…</div>;
 }
+
+/** Compact Prev / windowed-numbers / Next pager. Hidden when there's a single page. */
+export function Pagination({
+  page,
+  totalPages,
+  onChange,
+}: {
+  page: number;
+  totalPages: number;
+  onChange: (page: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+  const start = Math.max(1, page - 2);
+  const end = Math.min(totalPages, start + 4);
+  const pages: number[] = [];
+  for (let p = start; p <= end; p++) pages.push(p);
+  return (
+    <div className="flex items-center justify-center gap-1.5 px-4 py-3 text-sm">
+      <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+        Prev
+      </Button>
+      {pages.map((p) => (
+        <Button
+          key={p}
+          size="sm"
+          variant={p === page ? "primary" : "outline"}
+          onClick={() => onChange(p)}
+        >
+          {p}
+        </Button>
+      ))}
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={page >= totalPages}
+        onClick={() => onChange(page + 1)}
+      >
+        Next
+      </Button>
+    </div>
+  );
+}

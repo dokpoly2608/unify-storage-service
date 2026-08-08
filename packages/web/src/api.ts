@@ -67,6 +67,14 @@ interface CreateApiKeyResult {
   secret: string;
 }
 
+/** Paginated list payload returned by the admin list endpoints. */
+export interface Page<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -191,11 +199,17 @@ export const useRevokeApiKey = (pid: number) => {
 };
 
 // ---- objects (admin) ----
-export const useObjects = (pid: number) =>
-  useQuery({
-    queryKey: ["objects", pid],
-    queryFn: () => api.get<ObjectRow[]>(`/api/admin/projects/${pid}/objects`),
+export const useObjects = (pid: number, opts: { page: number; limit?: number }) => {
+  const limit = opts.limit ?? 50;
+  const offset = (Math.max(1, opts.page) - 1) * limit;
+  return useQuery({
+    queryKey: ["objects", pid, opts.page, limit],
+    queryFn: () =>
+      api.get<Page<ObjectRow>>(
+        `/api/admin/projects/${pid}/objects?limit=${limit}&offset=${offset}`,
+      ),
   });
+};
 
 export const useDeleteObject = (pid: number) => {
   const qc = useQueryClient();
