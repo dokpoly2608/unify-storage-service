@@ -1,13 +1,14 @@
 name: deploy
-# On push to a release/* branch, trigger a Dokploy redeploy of the Compose service
-# via its webhook (the app is git-backed: Dokploy re-clones + rebuilds). The webhook
-# URL (with its refresh token) is stored in the DOKPLOY_WEBHOOK_URL repo secret.
+# On push to the `deploy/dokploy` branch, trigger a Dokploy redeploy of the Compose
+# service via its webhook (the app is git-backed: Dokploy re-clones + rebuilds).
+# The webhook URL (with its refresh token) is stored in the DOKPLOY_WEBHOOK_URL secret.
 #
-# NOTE: Dokploy deploys whichever branch its Compose source is configured to watch
-# — keep that branch in sync with the branch pushed here (currently release/0808).
+# Release flow: master stays dormant; `deploy/dokploy` is the deploy source (Dokploy
+# watches it). Cut a release by fast-forwarding `deploy/dokploy` to the work and
+# pushing it; tag the release (e.g. deploy_MMDD_HHMM) for traceability.
 on:
   push:
-    branches: ["release/*"]
+    branches: ["deploy/dokploy"]
     paths-ignore:
       - "**/*.md"
       - "docs/**"
