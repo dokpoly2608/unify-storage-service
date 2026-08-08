@@ -131,12 +131,33 @@ export async function deleteObject(id: number, projectId: number, actor?: Actor)
   return { id };
 }
 
-export async function presignObject(id: number, projectId: number, expiresInSeconds = 3600) {
+/** A safe, quoted filename for Content-Disposition (prefers original_name, falls
+ *  back to the last path segment of the key). */
+function downloadName(obj: ObjectRow): string {
+  const base = obj.original_name?.trim() || obj.obj_key.split("/").pop() || obj.obj_key;
+  return base.replace(/["\\/]/g, "_");
+}
+
+export async function presignObject(
+  id: number,
+  projectId: number,
+  opts: { disposition?: "inline" | "attachment"; expiresInSeconds?: number } = {},
+) {
   const obj = await objectsDao.findById(id);
   if (!obj || obj.project_id !== projectId || obj.deleted_at)
     throw HttpError.notFound("object not found");
   const bucket = await bucketsDao.findById(obj.bucket_id);
   if (!bucket) throw HttpError.notFound("bucket not found");
-  const url = await storage.presignedGetObject(bucket.name, obj.obj_key, expiresInSeconds);
-  return { id, url, expiresInSeconds };
+  const expiresInSeconds = opts.expiresInSeconds ?? 3600;
+
+  if (opts.disposition) {
+    // Force a Content-Disposition (inline = view, attachment = download). We must
+    // presign even for public buckets — publicUrl is unsigned and can't carry
+    // response-header overrides.
+    const url = await storage.presignedGetObject(bucket.name, obj.obj_key, expiresInSeconds, {
+      "response-content-disposition": `${opts.disposition}; filename="${downloadName(obj)}"`,
+    });
+    return { id, url, expiresInSeconds };
+  }
+  return { id, url: await accessUrl(obj, bucket), expiresInSeconds };
 }

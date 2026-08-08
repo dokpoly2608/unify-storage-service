@@ -2,7 +2,7 @@ import Router from "@koa/router";
 import { ok } from "../http/respond.js";
 import { HttpError } from "../http/errors.js";
 import { parseIdParam, parseQuery } from "../http/validate.js";
-import { listObjectsQuerySchema } from "../validation.js";
+import { listObjectsQuerySchema, presignQuerySchema } from "../validation.js";
 import {
   deleteObject,
   getObject,
@@ -25,7 +25,8 @@ adminObjectsController.get("/:id", async (ctx) => {
 
 adminObjectsController.get("/:id/presign", async (ctx) => {
   const projectId = parseIdParam(ctx.params.projectId, "projectId");
-  ok(ctx, await presignObject(parseIdParam(ctx.params.id), projectId));
+  const { disposition } = parseQuery(ctx, presignQuerySchema);
+  ok(ctx, await presignObject(parseIdParam(ctx.params.id), projectId, { disposition }));
 });
 
 adminObjectsController.delete("/:id", async (ctx) => {

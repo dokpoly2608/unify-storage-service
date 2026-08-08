@@ -46,3 +46,8 @@ export const listObjectsQuerySchema = paginationQuerySchema.extend({
 });
 
 export const listAuditQuerySchema = paginationQuerySchema;
+
+/** Presign query: optional Content-Disposition override (inline=view, attachment=download). */
+export const presignQuerySchema = z.object({
+  disposition: z.enum(["inline", "attachment"]).optional(),
+});

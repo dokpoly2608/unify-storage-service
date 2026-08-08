@@ -58,8 +58,15 @@ export interface StorageClient {
   statObject(bucket: string, key: string): Promise<ObjectStat>;
   listObjects(bucket: string, prefix?: string, recursive?: boolean): Promise<ListedObject[]>;
   removeObject(bucket: string, key: string): Promise<void>;
-  /** Short-lived signed GET URL for private objects. */
-  presignedGetObject(bucket: string, key: string, expiresInSeconds?: number): Promise<string>;
+  /** Short-lived signed GET URL for private objects. Optional `responseHeaders`
+   *  overrides force behavior like inline-view vs download; keys are the minio/S3
+   *  hyphenated query-param names, e.g. { "response-content-disposition": ... }. */
+  presignedGetObject(
+    bucket: string,
+    key: string,
+    expiresInSeconds?: number,
+    responseHeaders?: Record<string, string>,
+  ): Promise<string>;
   /** Direct (unsigned) URL for public objects (CDN base or MinIO endpoint). */
   publicUrl(bucket: string, key: string): string;
 }

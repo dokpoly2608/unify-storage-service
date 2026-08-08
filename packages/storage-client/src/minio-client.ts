@@ -109,9 +109,15 @@ export class MinioStorageClient implements StorageClient {
   }
 
   /** Short-lived signed GET URL, generated against the PUBLIC endpoint so external
-   *  clients (browsers/other machines) can resolve it. */
-  async presignedGetObject(bucket: string, key: string, expiresInSeconds = 3600): Promise<string> {
-    return this.urlClient.presignedGetObject(bucket, key, expiresInSeconds);
+   *  clients (browsers/other machines) can resolve it. Optional response-header
+   *  overrides (e.g. Content-Disposition) force inline-view vs download. */
+  async presignedGetObject(
+    bucket: string,
+    key: string,
+    expiresInSeconds = 3600,
+    responseHeaders?: Record<string, string>,
+  ): Promise<string> {
+    return this.urlClient.presignedGetObject(bucket, key, expiresInSeconds, responseHeaders);
   }
 
   publicUrl(bucket: string, key: string): string {

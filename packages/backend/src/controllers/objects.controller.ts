@@ -3,7 +3,7 @@ import { readFile, unlink } from "node:fs/promises";
 import { ok } from "../http/respond.js";
 import { HttpError } from "../http/errors.js";
 import { parseIdParam, parseQuery } from "../http/validate.js";
-import { listObjectsQuerySchema } from "../validation.js";
+import { listObjectsQuerySchema, presignQuerySchema } from "../validation.js";
 import { apiKeyAuth } from "../middleware/api-key-auth.js";
 import {
   deleteObject,
@@ -86,7 +86,8 @@ objectsController.get("/:id", async (ctx) => {
 objectsController.get("/:id/presign", async (ctx) => {
   const apiKey = ctx.state.apiKey;
   if (!apiKey) throw HttpError.unauthorized();
-  ok(ctx, await presignObject(parseIdParam(ctx.params.id), apiKey.projectId));
+  const { disposition } = parseQuery(ctx, presignQuerySchema);
+  ok(ctx, await presignObject(parseIdParam(ctx.params.id), apiKey.projectId, { disposition }));
 });
 
 objectsController.delete("/:id", async (ctx) => {
