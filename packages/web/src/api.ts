@@ -219,11 +219,28 @@ export const useDeleteObject = (pid: number) => {
   });
 };
 
-export async function fetchObjectUrl(pid: number, id: number): Promise<string> {
+export async function fetchObjectUrl(
+  pid: number,
+  id: number,
+  disposition?: "inline" | "attachment",
+): Promise<string> {
+  const q = disposition ? `?disposition=${disposition}` : "";
   const r = await api.get<{ id: number; url: string; expiresInSeconds: number }>(
-    `/api/admin/projects/${pid}/objects/${id}/presign`,
+    `/api/admin/projects/${pid}/objects/${id}/presign${q}`,
   );
   return r.url;
+}
+
+export interface ObjectContent {
+  contentType: string | null;
+  size: number;
+  truncated: boolean;
+  content: string;
+}
+
+/** Capped UTF-8 text body of an object (for the preview modal). */
+export async function fetchObjectContent(pid: number, id: number): Promise<ObjectContent> {
+  return api.get<ObjectContent>(`/api/admin/projects/${pid}/objects/${id}/content`);
 }
 
 // ---- audit ----

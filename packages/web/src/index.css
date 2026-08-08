@@ -1,1 +1,71 @@
 @import "tailwindcss";
+
+/* Minimal styling for the rendered-markdown object preview (no typography plugin). */
+.uss-md {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #171717;
+}
+.uss-md h1,
+.uss-md h2,
+.uss-md h3,
+.uss-md h4 {
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 1em 0 0.5em;
+}
+.uss-md h1 { font-size: 1.5em; }
+.uss-md h2 { font-size: 1.25em; }
+.uss-md h3 { font-size: 1.1em; }
+.uss-md p,
+.uss-md ul,
+.uss-md ol,
+.uss-md blockquote,
+.uss-md pre {
+  margin: 0.6em 0;
+}
+.uss-md ul,
+.uss-md ol {
+  padding-left: 1.5em;
+}
+.uss-md li {
+  margin: 0.2em 0;
+}
+.uss-md a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+.uss-md code {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.85em;
+  background: #f5f5f5;
+  padding: 0.1em 0.35em;
+  border-radius: 0.25rem;
+}
+.uss-md pre {
+  background: #fafafa;
+  border: 1px solid #e5e5e5;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  overflow: auto;
+}
+.uss-md pre code {
+  background: transparent;
+  padding: 0;
+}
+.uss-md blockquote {
+  border-left: 3px solid #e5e5e5;
+  padding-left: 1em;
+  color: #525252;
+}
+.uss-md table {
+  border-collapse: collapse;
+}
+.uss-md th,
+.uss-md td {
+  border: 1px solid #e5e5e5;
+  padding: 0.35em 0.6em;
+}
+.uss-md img {
+  max-width: 100%;
+}

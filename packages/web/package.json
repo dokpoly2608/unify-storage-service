@@ -13,6 +13,8 @@
     "@tanstack/react-query": "^5.101.4",
     "@uss/shared": "workspace:*",
     "clsx": "^2.1.1",
+    "highlight.js": "^11.11.1",
+    "marked": "^18.0.9",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.1.0"
