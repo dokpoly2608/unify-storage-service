@@ -31,6 +31,7 @@ export interface ApiKey {
   project_id: number;
   name: string;
   key_prefix: string;
+  key_secret: string | null;
   status: string;
   expires_at: string | null;
   last_used_at: string | null;

@@ -14,7 +14,7 @@ import {
   type Bucket,
   type ObjectRow,
 } from "../api";
-import { Badge, Button, Card, Empty, Field, Input, Pagination, Select, Spinner } from "../components/ui";
+import { Badge, Button, Card, CopyButton, Empty, Field, Input, Pagination, Select, Spinner } from "../components/ui";
 import {
   ObjectPreviewModal,
   downloadObject,
@@ -200,12 +200,12 @@ function KeysTab({ pid }: { pid: number }) {
         {created && (
           <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
             <div className="font-medium text-amber-800">
-              Copy this secret now — it won't be shown again:
+              New secret created — copy it now. You can also re-copy it from the list below.
             </div>
             <code className="mt-1 block break-all rounded bg-white p-2 font-mono text-xs">{created}</code>
-            <Button size="sm" className="mt-2" onClick={() => navigator.clipboard.writeText(created)}>
-              Copy
-            </Button>
+            <div className="mt-2">
+              <CopyButton value={created} />
+            </div>
           </div>
         )}
       </Card>
@@ -220,7 +220,7 @@ function KeysTab({ pid }: { pid: number }) {
             <thead className="border-b text-left text-xs uppercase text-neutral-400">
               <tr>
                 <th className="px-4 py-2">Name</th>
-                <th className="px-4 py-2">Prefix</th>
+                <th className="px-4 py-2">Secret</th>
                 <th className="px-4 py-2">Status</th>
                 <th className="px-4 py-2">Last used</th>
                 <th></th>
@@ -230,7 +230,7 @@ function KeysTab({ pid }: { pid: number }) {
               {data.map((k) => (
                 <tr key={k.id} className="border-b border-neutral-100 last:border-0">
                   <td className="px-4 py-2.5">{k.name}</td>
-                  <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{k.key_prefix}…</td>
+                  <td className="px-4 py-2.5"><KeySecretCell secret={k.key_secret} /></td>
                   <td className="px-4 py-2.5">
                     <Badge tone={k.status === "active" ? "green" : "red"}>{k.status}</Badge>
                   </td>
@@ -250,6 +250,23 @@ function KeysTab({ pid }: { pid: number }) {
           </table>
         )}
       </Card>
+    </div>
+  );
+}
+
+/** Masked-by-default secret with a reveal toggle and a copy button. */
+function KeySecretCell({ secret }: { secret: string | null }) {
+  const [revealed, setRevealed] = useState(false);
+  if (!secret) return <span className="text-xs text-neutral-400">—</span>;
+  return (
+    <div className="flex items-center gap-2">
+      <code className="font-mono text-xs text-neutral-600">
+        {revealed ? secret : `${secret.slice(0, 8)}${"•".repeat(10)}`}
+      </code>
+      <Button size="sm" variant="ghost" onClick={() => setRevealed((v) => !v)}>
+        {revealed ? "Hide" : "Show"}
+      </Button>
+      <CopyButton value={secret} />
     </div>
   );
 }

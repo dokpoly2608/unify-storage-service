@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { clsx } from "clsx";
 
 export function Button({
@@ -79,6 +79,47 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 
 export function Empty({ text }: { text: string }) {
   return <div className="py-10 text-center text-sm text-neutral-400">{text}</div>;
+}
+
+/** Copy-to-clipboard button with a transient "Copied!" confirmation. Falls back to a
+ *  hidden textarea + execCommand when the async Clipboard API is unavailable. */
+export function CopyButton({
+  value,
+  label = "Copy",
+  size = "sm",
+  className,
+}: {
+  value: string;
+  label?: string;
+  size?: "sm" | "md";
+  className?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = value;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } catch {
+        /* ignore */
+      }
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  }
+  return (
+    <Button size={size} variant="outline" className={className} onClick={copy}>
+      {copied ? "Copied!" : label}
+    </Button>
+  );
 }
 
 export function Spinner() {
