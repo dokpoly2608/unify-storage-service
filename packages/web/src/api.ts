@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 // ---- token storage ----
 const TOKEN_KEY = "uss.token";
@@ -209,6 +209,9 @@ export const useObjects = (pid: number, opts: { page: number; limit?: number }) 
       api.get<Page<ObjectRow>>(
         `/api/admin/projects/${pid}/objects?limit=${limit}&offset=${offset}`,
       ),
+    // Keep the previous page visible while the next one loads, so the table never
+    // unmounts -> the page height stays stable -> the browser doesn't reset scroll.
+    placeholderData: keepPreviousData,
   });
 };
 
@@ -254,5 +257,6 @@ export const useAudit = (pid: number, opts: { page: number; limit?: number }) =>
       api.get<Page<AuditRow>>(
         `/api/admin/projects/${pid}/audit?limit=${limit}&offset=${offset}`,
       ),
+    placeholderData: keepPreviousData,
   });
 };
