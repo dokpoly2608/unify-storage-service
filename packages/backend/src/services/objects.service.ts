@@ -161,3 +161,27 @@ export async function presignObject(
   }
   return { id, url: await accessUrl(obj, bucket), expiresInSeconds };
 }
+
+/** Cap on how many bytes the text-preview proxy reads (keeps huge files bounded). */
+const PREVIEW_TEXT_CAP = 512 * 1024;
+
+/**
+ * Returns the (capped) UTF-8 text body of an object for in-console preview.
+ * Reads only the first PREVIEW_TEXT_CAP bytes via a ranged GET so multi-MB files
+ * don't get fully buffered. `truncated` tells the UI the text was cut off.
+ */
+export async function objectContent(id: number, projectId: number) {
+  const obj = await objectsDao.findById(id);
+  if (!obj || obj.project_id !== projectId || obj.deleted_at)
+    throw HttpError.notFound("object not found");
+  const bucket = await bucketsDao.findById(obj.bucket_id);
+  if (!bucket) throw HttpError.notFound("bucket not found");
+
+  const buf = await storage.getPartialObject(bucket.name, obj.obj_key, 0, PREVIEW_TEXT_CAP);
+  return {
+    contentType: obj.content_type,
+    size: obj.size_bytes,
+    truncated: obj.size_bytes > buf.length,
+    content: buf.toString("utf8"),
+  };
+}

@@ -55,6 +55,8 @@ export interface StorageClient {
   setBucketPolicy(bucket: string, policyJson: string): Promise<void>;
   putObject(params: PutObjectParams): Promise<ObjectStat>;
   getObject(bucket: string, key: string): Promise<Buffer>;
+  /** Read a byte range [offset, offset+length) as a Buffer (length 0 = to end). */
+  getPartialObject(bucket: string, key: string, offset?: number, length?: number): Promise<Buffer>;
   statObject(bucket: string, key: string): Promise<ObjectStat>;
   listObjects(bucket: string, prefix?: string, recursive?: boolean): Promise<ListedObject[]>;
   removeObject(bucket: string, key: string): Promise<void>;

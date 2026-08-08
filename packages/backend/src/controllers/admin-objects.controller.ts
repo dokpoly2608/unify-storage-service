@@ -7,6 +7,7 @@ import {
   deleteObject,
   getObject,
   listObjectsPage,
+  objectContent,
   presignObject,
 } from "../services/objects.service.js";
 
@@ -21,6 +22,12 @@ adminObjectsController.get("/", async (ctx) => {
 adminObjectsController.get("/:id", async (ctx) => {
   const projectId = parseIdParam(ctx.params.projectId, "projectId");
   ok(ctx, await getObject(parseIdParam(ctx.params.id), projectId));
+});
+
+/** Capped UTF-8 text body for the in-console preview modal. */
+adminObjectsController.get("/:id/content", async (ctx) => {
+  const projectId = parseIdParam(ctx.params.projectId, "projectId");
+  ok(ctx, await objectContent(parseIdParam(ctx.params.id), projectId));
 });
 
 adminObjectsController.get("/:id/presign", async (ctx) => {

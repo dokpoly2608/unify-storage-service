@@ -79,6 +79,15 @@ export class MinioStorageClient implements StorageClient {
     return Buffer.concat(chunks);
   }
 
+  async getPartialObject(bucket: string, key: string, offset = 0, length = 0): Promise<Buffer> {
+    const stream = await this.client.getPartialObject(bucket, key, offset, length);
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks);
+  }
+
   async statObject(bucket: string, key: string): Promise<ObjectStat> {
     const s = await this.client.statObject(bucket, key);
     const meta = s.metaData as Record<string, string> | undefined;
