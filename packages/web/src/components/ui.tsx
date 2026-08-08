@@ -1,5 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { clsx } from "clsx";
+import { Check, ChevronLeft, ChevronRight, Copy } from "lucide-react";
 
 export function Button({
   variant = "primary",
@@ -20,6 +21,41 @@ export function Button({
   };
   const sizes = { sm: "px-2.5 py-1 text-xs", md: "px-3.5 py-2 text-sm" };
   return <button className={clsx(base, variants[variant], sizes[size], className)} {...rest} />;
+}
+
+/** Square icon-only button. `label` drives the tooltip + accessible name. */
+export function IconButton({
+  label,
+  variant = "ghost",
+  size = "sm",
+  className,
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  label: string;
+  variant?: "primary" | "ghost" | "danger" | "outline";
+  size?: "sm" | "md";
+}) {
+  const base =
+    "inline-flex items-center justify-center rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed";
+  const variants = {
+    primary: "bg-neutral-900 text-white hover:bg-neutral-700",
+    outline: "border border-neutral-300 text-neutral-700 hover:bg-neutral-100",
+    ghost: "text-neutral-600 hover:bg-neutral-100",
+    danger: "bg-red-600 text-white hover:bg-red-500",
+  };
+  const sizes = { sm: "h-7 w-7", md: "h-8 w-8" };
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      className={clsx(base, variants[variant], sizes[size], className)}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
 }
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
@@ -116,9 +152,9 @@ export function CopyButton({
     window.setTimeout(() => setCopied(false), 1500);
   }
   return (
-    <Button size={size} variant="outline" className={className} onClick={copy}>
-      {copied ? "Copied!" : label}
-    </Button>
+    <IconButton label={copied ? "Copied" : label} variant="outline" size={size} className={className} onClick={copy}>
+      {copied ? <Check size={15} className="text-green-600" /> : <Copy size={15} />}
+    </IconButton>
   );
 }
 
@@ -143,9 +179,9 @@ export function Pagination({
   for (let p = start; p <= end; p++) pages.push(p);
   return (
     <div className="flex items-center justify-center gap-1.5 px-4 py-3 text-sm">
-      <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        Prev
-      </Button>
+      <IconButton label="Previous page" variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+        <ChevronLeft size={16} />
+      </IconButton>
       {pages.map((p) => (
         <Button
           key={p}
@@ -156,14 +192,15 @@ export function Pagination({
           {p}
         </Button>
       ))}
-      <Button
-        size="sm"
+      <IconButton
+        label="Next page"
         variant="outline"
+        size="sm"
         disabled={page >= totalPages}
         onClick={() => onChange(page + 1)}
       >
-        Next
-      </Button>
+        <ChevronRight size={16} />
+      </IconButton>
     </div>
   );
 }

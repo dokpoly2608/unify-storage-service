@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useCreateProject, useDeleteProject, useProjects } from "../api";
-import { Badge, Button, Card, Empty, Field, Input, Spinner } from "../components/ui";
+import { Badge, Button, Card, Empty, Field, IconButton, Input, Spinner } from "../components/ui";
+import { Trash2 } from "lucide-react";
 
 export function Projects() {
   const { data, isLoading } = useProjects();
@@ -64,17 +65,17 @@ export function Projects() {
                       {p.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">{p.slug}</td>
-                  <td className="px-4 py-2.5"><Badge tone="green">{p.status}</Badge></td>
-                  <td className="px-4 py-2.5 text-neutral-500">{fmt(p.created_at)}</td>
-                  <td className="px-4 py-2.5 text-right">
-                    <Button
+                  <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-neutral-500">{p.slug}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5"><Badge tone="green">{p.status}</Badge></td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{fmt(p.created_at)}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                    <IconButton
+                      label="Delete"
                       variant="ghost"
-                      size="sm"
                       onClick={() => window.confirm(`Delete ${p.name}?`) && del.mutate(p.id)}
                     >
-                      Delete
-                    </Button>
+                      <Trash2 size={15} />
+                    </IconButton>
                   </td>
                 </tr>
               ))}

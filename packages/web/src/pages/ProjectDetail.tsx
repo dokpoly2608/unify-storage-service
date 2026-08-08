@@ -14,7 +14,8 @@ import {
   type Bucket,
   type ObjectRow,
 } from "../api";
-import { Badge, Button, Card, CopyButton, Empty, Field, Input, Pagination, Select, Spinner } from "../components/ui";
+import { Badge, Button, Card, CopyButton, Empty, Field, IconButton, Input, Pagination, Select, Spinner } from "../components/ui";
+import { Ban, Download, ExternalLink, Eye, EyeOff, RotateCw, Trash2 } from "lucide-react";
 import {
   ObjectPreviewModal,
   downloadObject,
@@ -136,27 +137,29 @@ function BucketsTab({ pid }: { pid: number }) {
                   <td className="px-4 py-2.5">
                     <Badge tone={b.visibility === "public" ? "green" : "neutral"}>{b.visibility}</Badge>
                   </td>
-                  <td className="px-4 py-2.5 text-neutral-500">{fmt(b.created_at)}</td>
-                  <td className="px-4 py-2.5 text-right space-x-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        update.mutate({
-                          id: b.id,
-                          visibility: b.visibility === "public" ? "private" : "public",
-                        })
-                      }
-                    >
-                      Toggle
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => window.confirm(`Delete bucket ${b.name}?`) && del.mutate(b.id)}
-                    >
-                      Delete
-                    </Button>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{fmt(b.created_at)}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <IconButton
+                        label={`Make ${b.visibility === "public" ? "private" : "public"}`}
+                        variant="outline"
+                        onClick={() =>
+                          update.mutate({
+                            id: b.id,
+                            visibility: b.visibility === "public" ? "private" : "public",
+                          })
+                        }
+                      >
+                        <RotateCw size={15} />
+                      </IconButton>
+                      <IconButton
+                        label="Delete"
+                        variant="ghost"
+                        onClick={() => window.confirm(`Delete bucket ${b.name}?`) && del.mutate(b.id)}
+                      >
+                        <Trash2 size={15} />
+                      </IconButton>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -234,14 +237,14 @@ function KeysTab({ pid }: { pid: number }) {
                   <td className="px-4 py-2.5">
                     <Badge tone={k.status === "active" ? "green" : "red"}>{k.status}</Badge>
                   </td>
-                  <td className="px-4 py-2.5 text-neutral-500">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">
                     {k.last_used_at ? fmt(k.last_used_at) : "—"}
                   </td>
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right">
                     {k.status === "active" && (
-                      <Button size="sm" variant="ghost" onClick={() => revoke.mutate(k.id)}>
-                        Revoke
-                      </Button>
+                      <IconButton label="Revoke" variant="ghost" onClick={() => revoke.mutate(k.id)}>
+                        <Ban size={15} />
+                      </IconButton>
                     )}
                   </td>
                 </tr>
@@ -259,13 +262,13 @@ function KeySecretCell({ secret }: { secret: string | null }) {
   const [revealed, setRevealed] = useState(false);
   if (!secret) return <span className="text-xs text-neutral-400">—</span>;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       <code className="font-mono text-xs text-neutral-600">
         {revealed ? secret : `${secret.slice(0, 8)}${"•".repeat(10)}`}
       </code>
-      <Button size="sm" variant="ghost" onClick={() => setRevealed((v) => !v)}>
-        {revealed ? "Hide" : "Show"}
-      </Button>
+      <IconButton label={revealed ? "Hide" : "Show"} variant="ghost" onClick={() => setRevealed((v) => !v)}>
+        {revealed ? <EyeOff size={15} /> : <Eye size={15} />}
+      </IconButton>
       <CopyButton value={secret} />
     </div>
   );
@@ -302,35 +305,37 @@ function ObjectsTab({ pid }: { pid: number }) {
               <tbody>
                 {data.items.map((o) => (
                   <tr key={o.id} className="border-b border-neutral-100 last:border-0">
-                    <td className="max-w-[20rem] truncate px-4 py-2.5 font-mono text-xs" title={o.obj_key}>
+                    <td className="max-w-[28rem] truncate px-4 py-2.5 font-mono text-xs" title={o.obj_key}>
                       {o.obj_key}
                     </td>
-                    <td className="px-4 py-2.5 text-neutral-500">{o.content_type ?? "—"}</td>
-                    <td className="px-4 py-2.5 text-neutral-500">{humanSize(o.size_bytes)}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{o.content_type ?? "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{humanSize(o.size_bytes)}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5">
                       <Badge tone={o.visibility === "public" ? "green" : "neutral"}>{o.visibility}</Badge>
                     </td>
-                    <td className="px-4 py-2.5 text-neutral-500">{fmt(o.created_at)}</td>
-                    <td className="px-4 py-2.5 text-right space-x-2">
-                      {isPreviewable(o) ? (
-                        <Button size="sm" variant="outline" onClick={() => setPreview(o)}>
-                          Preview
-                        </Button>
-                      ) : (
-                        <Button size="sm" variant="outline" onClick={() => openObjectInTab(pid, o.id)}>
-                          Open
-                        </Button>
-                      )}
-                      <Button size="sm" variant="ghost" onClick={() => downloadObject(pid, o.id)}>
-                        Download
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => window.confirm("Delete object?") && del.mutate(o.id)}
-                      >
-                        Delete
-                      </Button>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{fmt(o.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        {isPreviewable(o) ? (
+                          <IconButton label="Preview" variant="outline" onClick={() => setPreview(o)}>
+                            <Eye size={15} />
+                          </IconButton>
+                        ) : (
+                          <IconButton label="Open in new tab" variant="outline" onClick={() => openObjectInTab(pid, o.id)}>
+                            <ExternalLink size={15} />
+                          </IconButton>
+                        )}
+                        <IconButton label="Download" variant="ghost" onClick={() => downloadObject(pid, o.id)}>
+                          <Download size={15} />
+                        </IconButton>
+                        <IconButton
+                          label="Delete"
+                          variant="ghost"
+                          onClick={() => window.confirm("Delete object?") && del.mutate(o.id)}
+                        >
+                          <Trash2 size={15} />
+                        </IconButton>
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { marked } from "marked";
 import hljs from "highlight.js";
 import "highlight.js/styles/github.css";
-import { Button, Spinner } from "./ui";
+import { IconButton, Spinner } from "./ui";
+import { Download, ExternalLink, X } from "lucide-react";
 import { fetchObjectContent, fetchObjectUrl, type ObjectContent, type ObjectRow } from "../api";
 
 // ---- type detection (extension first; many uploads arrive as octet-stream) ----
@@ -130,16 +131,16 @@ export function ObjectPreviewModal({
               {object.content_type ?? "unknown"} · {humanSize(object.size_bytes)}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button size="sm" variant="outline" onClick={() => openObjectInTab(pid, object.id)}>
-              Open in new tab
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => downloadObject(pid, object.id)}>
-              Download
-            </Button>
-            <Button size="sm" variant="ghost" onClick={onClose}>
-              Close
-            </Button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <IconButton label="Open in new tab" variant="outline" onClick={() => openObjectInTab(pid, object.id)}>
+              <ExternalLink size={15} />
+            </IconButton>
+            <IconButton label="Download" variant="outline" onClick={() => downloadObject(pid, object.id)}>
+              <Download size={15} />
+            </IconButton>
+            <IconButton label="Close" variant="ghost" onClick={onClose}>
+              <X size={16} />
+            </IconButton>
           </div>
         </header>
         <div className="uss-scroll min-h-0 flex-1 overflow-auto bg-neutral-50 p-4">
