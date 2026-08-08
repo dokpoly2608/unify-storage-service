@@ -1,10 +1,13 @@
 name: deploy
-# On push to master, trigger a Dokploy redeploy of the Compose service via its webhook
-# (the app is git-backed: Dokploy re-clones + rebuilds). The webhook URL (with its
-# refresh token) is stored in the DOKPLOY_WEBHOOK_URL repo secret.
+# On push to a release/* branch, trigger a Dokploy redeploy of the Compose service
+# via its webhook (the app is git-backed: Dokploy re-clones + rebuilds). The webhook
+# URL (with its refresh token) is stored in the DOKPLOY_WEBHOOK_URL repo secret.
+#
+# NOTE: Dokploy deploys whichever branch its Compose source is configured to watch
+# — keep that branch in sync with the branch pushed here (currently release/0808).
 on:
   push:
-    branches: [master]
+    branches: ["release/*"]
     paths-ignore:
       - "**/*.md"
       - "docs/**"
@@ -20,7 +23,7 @@ jobs:
           code=$(curl -s -o /tmp/res -w "%{http_code}" -X POST \
             -H "X-GitHub-Event: push" \
             -H "Content-Type: application/json" \
-            -d '{"ref":"refs/heads/master"}' \
+            -d "{\"ref\":\"${GITHUB_REF}\"}" \
             "${{ secrets.DOKPLOY_WEBHOOK_URL }}")
           echo "webhook HTTP $code"; cat /tmp/res
           if [ "$code" != "200" ] && [ "$code" != "202" ]; then
