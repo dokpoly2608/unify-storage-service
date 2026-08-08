@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { HttpError } from "../http/errors.js";
+import type { PageResult } from "../http/respond.js";
 import { storage } from "../storage.js";
 import * as bucketsDao from "../dao/buckets.dao.js";
 import * as objectsDao from "../dao/objects.dao.js";
@@ -93,6 +94,24 @@ export async function listObjects(
     limit: opts.limit ?? 50,
     offset: opts.offset ?? 0,
   });
+}
+
+/**
+ * Paged listing for the admin console — returns { items, total, limit, offset }.
+ * (The consumer `GET /api/objects` still uses the bare-array `listObjects` above
+ * to preserve its public contract.)
+ */
+export async function listObjectsPage(
+  projectId: number,
+  opts: { bucketId?: number; prefix?: string; limit?: number; offset?: number },
+): Promise<PageResult<ObjectRow>> {
+  const limit = opts.limit ?? 50;
+  const offset = opts.offset ?? 0;
+  const [items, total] = await Promise.all([
+    objectsDao.list({ projectId, bucketId: opts.bucketId, prefix: opts.prefix, limit, offset }),
+    objectsDao.count({ projectId, bucketId: opts.bucketId, prefix: opts.prefix }),
+  ]);
+  return { items, total, limit, offset };
 }
 
 export async function deleteObject(id: number, projectId: number, actor?: Actor) {

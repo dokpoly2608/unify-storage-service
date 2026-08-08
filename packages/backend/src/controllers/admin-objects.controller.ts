@@ -3,14 +3,19 @@ import { ok } from "../http/respond.js";
 import { HttpError } from "../http/errors.js";
 import { parseIdParam, parseQuery } from "../http/validate.js";
 import { listObjectsQuerySchema } from "../validation.js";
-import { deleteObject, getObject, listObjects, presignObject } from "../services/objects.service.js";
+import {
+  deleteObject,
+  getObject,
+  listObjectsPage,
+  presignObject,
+} from "../services/objects.service.js";
 
 /** Admin views/management of objects within a project (for the console). */
 export const adminObjectsController = new Router();
 
 adminObjectsController.get("/", async (ctx) => {
   const projectId = parseIdParam(ctx.params.projectId, "projectId");
-  ok(ctx, await listObjects(projectId, parseQuery(ctx, listObjectsQuerySchema)));
+  ok(ctx, await listObjectsPage(projectId, parseQuery(ctx, listObjectsQuerySchema)));
 });
 
 adminObjectsController.get("/:id", async (ctx) => {

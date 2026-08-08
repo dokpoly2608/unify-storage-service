@@ -34,9 +34,15 @@ export const updateBucketSchema = z.object({
   visibility: z.enum(["public", "private"]),
 });
 
-export const listObjectsQuerySchema = z.object({
-  bucketId: z.coerce.number().int().positive().optional(),
-  prefix: z.string().optional(),
+/** Shared limit/offset query params (limit capped at 200). */
+export const paginationQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(200).optional(),
   offset: z.coerce.number().int().min(0).optional(),
 });
+
+export const listObjectsQuerySchema = paginationQuerySchema.extend({
+  bucketId: z.coerce.number().int().positive().optional(),
+  prefix: z.string().optional(),
+});
+
+export const listAuditQuerySchema = paginationQuerySchema;

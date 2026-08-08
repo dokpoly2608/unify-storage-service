@@ -1,7 +1,19 @@
+import type { PageResult } from "../http/respond.js";
 import * as auditDao from "../dao/audit-logs.dao.js";
 
-export function listAudit(projectId: number, limit = 50) {
-  return auditDao.listByProject(projectId, limit);
+type AuditRow = Awaited<ReturnType<typeof auditDao.listByProject>>[number];
+
+export async function listAudit(
+  projectId: number,
+  opts: { limit?: number; offset?: number } = {},
+): Promise<PageResult<AuditRow>> {
+  const limit = opts.limit ?? 50;
+  const offset = opts.offset ?? 0;
+  const [items, total] = await Promise.all([
+    auditDao.listByProject(projectId, { limit, offset }),
+    auditDao.countByProject(projectId),
+  ]);
+  return { items, total, limit, offset };
 }
 
 export interface Actor {

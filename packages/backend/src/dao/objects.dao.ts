@@ -43,6 +43,24 @@ export function list(opts: ListObjectsOpts) {
   return q.orderBy("id", "desc").limit(opts.limit).offset(opts.offset).execute();
 }
 
+/** Total row count for the same filter set used by `list()` (for pagination). */
+export async function count(opts: {
+  projectId: number;
+  bucketId?: number;
+  prefix?: string;
+}) {
+  let q = db
+    .selectFrom("objects")
+    .where("project_id", "=", opts.projectId)
+    .where("deleted_at", "is", null)
+    .select((eb) => eb.fn.count("id").as("c"));
+  if (opts.bucketId) q = q.where("bucket_id", "=", opts.bucketId);
+  if (opts.prefix) q = q.where("obj_key", "like", `${opts.prefix}%`);
+  const r = await q.executeTakeFirst();
+  // mysql may surface COUNT as bigint/string; coerce to a safe number.
+  return Number(r?.c ?? 0);
+}
+
 export async function create(data: {
   project_id: number;
   bucket_id: number;
