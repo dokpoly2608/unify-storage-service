@@ -31,6 +31,10 @@ services:
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-}
       MINIO_PUBLIC_PORT: ${MINIO_PUBLIC_PORT:-}
       MINIO_PUBLIC_USE_SSL: ${MINIO_PUBLIC_USE_SSL:-false}
+      # Without a fixed region the presigner looks the region up by connecting to
+      # MINIO_PUBLIC_ENDPOINT, which fails with ECONNREFUSED when that address is not reachable
+      # from inside the container.
+      MINIO_REGION: ${MINIO_REGION:-us-east-1}
       STORAGE_CDN_BASE: ${STORAGE_CDN_BASE:-}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
